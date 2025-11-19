@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>iPhone買取フローチャート</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background: #e0f7fa;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 480px;
+      margin: auto;
+      padding: 20px;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      margin-top: 30px;
+    }
+    .step {
+      display: none;
+      animation: fadeIn 0.4s ease-in-out;
+    }
+    .step.active {
+      display: block;
+    }
+    h1, h2 {
+      color: #00bcd4;
+      text-align: center;
+    }
+    label, p {
+      font-weight: bold;
+      margin-top: 15px;
+    }
+    select, input[type="number"], input[type="text"] {
+      width: 100%;
+      padding: 12px;
+      margin-top: 8px;
+      margin-bottom: 20px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 1em;
+    }
+    button {
+      background-color: #00bcd4;
+      color: white;
+      font-size: 1.1em;
+      padding: 14px;
+      margin-top: 10px;
+      border: none;
+      border-radius: 10px;
+      width: 100%;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      cursor: pointer;
+    }
+    .guide {
+      background: #f1fdfd;
+      padding: 15px;
+      border-left: 4px solid #00bcd4;
+      margin-bottom: 20px;
+      border-radius: 8px;
+    }
+    .nav-buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 30px;
+    }
+    .nav-buttons button {
+      flex: 1;
+    }
+    @keyframes fadeIn {
+      from {opacity: 0;}
+      to {opacity: 1;}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📱 iPhone買取フローチャート</h1>
+      <script>
+    let currentStep = 1;
+    const data = { activationLock: null, initialized: null };
+
+    function showStep(stepNum) {
+      document.querySelectorAll(".step").forEach(el => el.classList.remove("active"));
+      const target = document.getElementById(`step${stepNum}`);
+      if (target) {
+        target.classList.add("active");
+        currentStep = stepNum;
+      }
+    }
+
+    function nextStep() {
+      const stepId = `step${currentStep}`;
+      const inputs = document.querySelectorAll(`#${stepId} select, #${stepId} input`);
+      let valid = true;
+
+      inputs.forEach(input => {
+        if ((input.tagName === "SELECT" || input.tagName === "INPUT") && !input.value) {
+          valid = false;
+        } else {
+          data[input.id] = input.value;
+        }
+      });
+
+      if (!valid) {
+        alert("すべての項目を入力してください");
+        return;
+      }
+
+      showStep(currentStep + 1);
+    }
+
+    function prevStep() {
+      if (currentStep > 1) showStep(currentStep - 1);
+    }
+
+    function goHome() {
+      showStep(1);
+    }
+
+    function setActivationLock(value) {
+      data.activationLock = value;
+      showStep(6);
+    }
+
+    function setInitialized(value) {
+      data.initialized = value;
+      showStep(5);
+    }
+
+    function showGuide(type) {
+      document.getElementById(`step${type === 'activation' ? 5 : 4}`).classList.remove("active");
+      document.getElementById(`guide${capitalize(type)}`).classList.add("active");
+    }
+
+    function retryStep(stepNum) {
+      document.getElementById(`guide${stepNum === 5 ? 'Activation' : 'Init'}`).classList.remove("active");
+      showStep(stepNum);
+    }
+
+    function capitalize(str) {
+      return str.charAt(0).toUpperCase() + str.slice(1);
+    }
+
+    function showSummary() {
+      const battery = parseInt(document.getElementById("battery").value);
+      const network = document.getElementById("network").value;
+      const condition = document.getElementById("condition").value;
+      const accessories = document.getElementById("accessories").value;
+
+      if (!network || !battery || !condition) {
+        alert("すべての項目を入力してください");
+        return;
+      }
+
+      data.battery = battery;
+      data.network = network;
+      data.condition = condition;
+      data.accessories = accessories;
+
+      let decision = "買取可能";
+      let decisionStyle = 'color: green; font-size: 1.3em; font-weight: bold;';
+
+      if (!data.initialized) {
+        decision = "買取不可（初期化未実施）";
+        decisionStyle = 'color: red;';
+      } else if (!data.activationLock) {
+        decision = "買取不可（アクティベーションロック未解除）";
+        decisionStyle = 'color: red;';
+      } else if (network === "×") {
+        decision = "買取不可（ネットワーク制限 ×）";
+        decisionStyle = 'color: red;';
+      }
+
+      const resultHTML = `
+        <p>【機種名】${data.model}</p>
+        <p>【容量】${data.storage}</p>
+        <p>【キャリア】${data.carrier}</p>
+        <p>【初期化】${data.initialized ? "済" : "未"}</p>
+        <p>【アクティベーションロック】${data.activationLock ? "解除済" : "未解除"}</p>
+        <p>【ネットワーク利用制限】${data.network}</p>
+        <p>【バッテリー最大容量】${data.battery}%</p>
+        <p>【状態】${data.condition}</p>
+        <p>【付属品】${data.accessories}</p>
+        <p><strong style="${decisionStyle}">【買取可否】${decision}</strong></p>
+      `;
+
+      document.querySelectorAll(".step").forEach(el => el.classList.remove("active"));
+      document.getElementById("summary").classList.add("active");
+      document.getElementById("result").innerHTML = resultHTML;
+    }
+  </script>
+</body>
+</html>
+      <div class="step active" id="step1">
+      <label>機種を選択：</label>
+      <select id="model">
+        <option value="">選択してください</option>
+        <option>iPhone 17 Pro Max</option>
+        <option>iPhone 17 Pro</option>
+        <option>iPhone 17</option>
+        <option>iPhone 16 Pro Max</option>
+        <option>iPhone 16 Pro</option>
+        <option>iPhone 16</option>
+        <option>iPhone 15 Pro Max</option>
+        <option>iPhone 15 Pro</option>
+        <option>iPhone 15</option>
+        <option>iPhone 14 Pro Max</option>
+        <option>iPhone 14 Pro</option>
+        <option>iPhone 14</option>
+        <option>iPhone SE (第3世代)</option>
+        <option>iPhone 13 Pro Max</option>
+        <option>iPhone 13 Pro</option>
+        <option>iPhone 13</option>
+        <option>iPhone SE (第2世代)</option>
+        <option>iPhone 12 Pro Max</option>
+        <option>iPhone 12 Pro</option>
+        <option>iPhone 12</option>
+        <option>iPhone 11 Pro Max</option>
+        <option>iPhone 11 Pro</option>
+        <option>iPhone 11</option>
+        <option>iPhone XR</option>
+        <option>iPhone XS Max</option>
+        <option>iPhone XS</option>
+        <option>iPhone X</option>
+        <option>iPhone 8 Plus</option>
+        <option>iPhone 8</option>
+        <option>iPhone 7 Plus</option>
+        <option>iPhone 7</option>
+        <option>iPhone SE (第1世代)</option>
+        <option>iPhone 6s Plus</option>
+        <option>iPhone 6s</option>
+        <option>iPhone 6 Plus</option>
+        <option>iPhone 6</option>
+        <option>iPhone 5s</option>
+        <option>iPhone 5c</option>
+        <option>iPhone 5</option>
+        <option>iPhone 4S</option>
+        <option>iPhone 4</option>
+        <option>iPhone 3GS</option>
+        <option>iPhone 3G</option>
+        <option>iPhone</option>
+      </select>
+      <button onclick="nextStep()">次へ</button>
+    </div>
+
+    <div class="step" id="step2">
+      <label>容量を選択：</label>
+      <select id="storage">
+        <option value="">選択してください</option>
+        <option>64GB</option>
+        <option>128GB</option>
+        <option>256GB</option>
+        <option>512GB</option>
+        <option>1TB</option>
+      </select>
+      <button onclick="nextStep()">次へ</button>
+      <div class="nav-buttons">
+        <button onclick="prevStep()">戻る</button>
+        <button onclick="goHome()">最初に戻る</button>
+      </div>
+    </div>
+
+    <div class="step" id="step3">
+      <label>キャリアを選択：</label>
+      <select id="carrier">
+        <option value="">選択してください</option>
+        <option>docomo</option>
+        <option>au</option>
+        <option>SoftBank</option>
+        <option>楽天モバイル</option>
+        <option>SIMフリー</option>
+      </select>
+      <button onclick="nextStep()">次へ</button>
+      <div class="nav-buttons">
+        <button onclick="prevStep()">戻る</button>
+        <button onclick="goHome()">最初に戻る</button>
+      </div>
+    </div>
+
+    <div class="step" id="step4">
+      <p>初期化は完了していますか？</p>
+      <button onclick="setInitialized(true)">はい</button>
+      <button onclick="setInitialized(false)">いいえ</button>
+      <div class="nav-buttons">
+        <button onclick="prevStep()">戻る</button>
+        <button onclick="goHome()">最初に戻る</button>
+      </div>
+    </div>
+
+    <div class="step" id="step5">
+      <p>アクティベーションロックは解除済みですか？</p>
+      <button onclick="setActivationLock(true)">はい</button>
+      <button onclick="showGuide('activation')">いいえ</button>
+      <div class="nav-buttons">
+        <button onclick="prevStep()">戻る</button>
+        <button onclick="goHome()">最初に戻る</button>
+      </div>
+    </div>
+
+    <div class="step" id="guideActivation">
+      <div class="guide">
+        <h3>🔓 アクティベーションロック解除方法</h3>
+        <p>「設定」→「Apple ID」→「探す」→「iPhoneを探す」をオフにしてください。</p>
+        <p>Apple IDのパスワードが必要です。</p>
+      </div>
+      <button onclick="retryStep(5)">解除できたので再入力する</button>
+    </div>
+
+    <div class="step" id="step6">
+      <label>ネットワーク制限：</label>
+      <select id="network">
+        <option value="">選択してください</option>
+        <option>○</option>
+        <option>△</option>
+        <option>×</option>
+        <option>－</option>
+      </select>
+
+      <label>バッテリー最大容量（%）：</label>
+      <input type="number" id="battery" min="70" max="100" />
+
+      <label>状態：</label>
+      <select id="condition">
+        <option value="">選択してください</option>
+        <option>新品（未開封）</option>
+        <option>A品</option>
+        <option>B品</option>
+        <option>C品</option>
+        <option>ガラス割れ（軽度）</option>
+        <option>ガラス割れ（重度）</option>
+        <option>ジャンク</option>
+      </select>
+
+      <label>付属品：</label>
+      <input type="text" id="accessories" placeholder="例：箱・ケーブル" />
+
+      <button onclick="showSummary()">結果を見る</button>
+      <div class="nav-buttons">
+        <button onclick="prevStep()">戻る</button>
+        <button onclick="goHome()">最初に戻る</button>
+      </div>
+    </div>
+
+    <div class="step" id="summary">
+      <h2>📋 買取情報まとめ</h2>
+      <div id="result"></div>
+      <div class="nav-buttons">
+        <button onclick="goHome()">最初に戻る</button>
+      </div>
+    </div>
+  </div>
